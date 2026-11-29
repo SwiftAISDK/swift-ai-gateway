@@ -5,9 +5,10 @@ import SwiftAIProviderUtilities
 import SwiftAI
 
 
-public final class GatewayEmbeddingModel: EmbeddingModel, @unchecked Sendable {
+public final class GatewayEmbeddingModel: EmbeddingModel, AITelemetryRedactingModel, @unchecked Sendable {
     public let providerID: String
     public let modelID: String
+    public var telemetryRedactor: AITelemetryRedactor? { gatewayRedactRequestTelemetry }
     public var maxEmbeddingsPerCall: Int? { 2_048 }
     private let config: GatewayModelConfiguration
 
@@ -49,9 +50,10 @@ func gatewayEmbeddingUsage(from raw: JSONValue) -> TokenUsage? {
     return tokenUsage(from: raw)
 }
 
-public final class GatewayImageModel: ImageModel, @unchecked Sendable {
+public final class GatewayImageModel: ImageModel, AITelemetryRedactingModel, @unchecked Sendable {
     public let providerID: String
     public let modelID: String
+    public var telemetryRedactor: AITelemetryRedactor? { gatewayRedactRequestTelemetry }
     /// Upstream `Number.MAX_SAFE_INTEGER`: Gateway receives the full count.
     public var maxImagesPerCall: Int { Int.max }
     private let config: GatewayModelConfiguration
@@ -135,9 +137,10 @@ func gatewayImageFile(_ file: ImageInputFile) -> JSONValue {
     ])
 }
 
-public final class GatewayVideoModel: AsyncVideoModel, @unchecked Sendable {
+public final class GatewayVideoModel: AsyncVideoModel, AITelemetryRedactingModel, @unchecked Sendable {
     public let providerID: String
     public let modelID: String
+    public var telemetryRedactor: AITelemetryRedactor? { gatewayRedactRequestTelemetry }
     public let maxVideosPerCall = Int.max
     public let supportsVideoGenerationWebhooks = true
     private let config: GatewayModelConfiguration
@@ -149,22 +152,13 @@ public final class GatewayVideoModel: AsyncVideoModel, @unchecked Sendable {
     }
 
     public func generateVideo(_ request: VideoGenerationRequest) async throws -> VideoGenerationResult {
-        let body = gatewayVideoBody(request)
-        let httpRequest = try config.request(path: "/video-model", modelID: modelID, body: .object(body), headers: request.headers.mergingHeaders([
+        let body = JSONValue.object(gatewayVideoBody(request))
+        let httpRequest = try config.request(path: "/video-model", modelID: modelID, body: body, headers: request.headers.mergingHeaders([
             "ai-video-model-specification-version": "4",
             "ai-model-id": modelID,
             "accept": "text/event-stream"
         ]), abortSignal: request.abortSignal)
-        let response = try await config.transport.send(httpRequest)
-        guard (200..<300).contains(response.statusCode) else {
-            throw gatewayAPICallError(provider: providerID, response: response, authMethod: config.authMethod)
-        }
-        let raw: JSONValue
-        if let event = parseServerSentEvents(response.body).first(where: { $0.data != "[DONE]" }) {
-            raw = try decodeJSONBody(Data(event.data.utf8))
-        } else {
-            raw = try response.jsonValue()
-        }
+        let (raw, response) = try await videoResponse(for: httpRequest, requestBody: body)
         if raw["type"]?.stringValue == "error" {
             let errorBody = JSONValue.object([
                 "error": .object([
@@ -177,7 +171,9 @@ public final class GatewayVideoModel: AsyncVideoModel, @unchecked Sendable {
                 provider: providerID,
                 statusCode: raw["statusCode"]?.intValue ?? response.statusCode,
                 body: String(data: try encodeJSONBody(errorBody), encoding: .utf8) ?? raw["message"]?.stringValue ?? String(describing: raw),
-                headers: response.headers
+                headers: response.headers,
+                requestBody: body,
+                requestURL: httpRequest.url
             )
         }
         let videos = raw["videos"]?.arrayValue ?? raw["data"]?.arrayValue ?? []
@@ -189,10 +185,50 @@ public final class GatewayVideoModel: AsyncVideoModel, @unchecked Sendable {
             rawValue: raw,
             warnings: gatewayWarnings(from: raw["warnings"]),
             providerMetadata: gatewayProviderMetadata(raw["providerMetadata"] ?? raw["provider_metadata"]),
-            requestMetadata: videoGenerationRequestMetadata(request, body: .object(body)),
+            requestMetadata: videoGenerationRequestMetadata(request, body: body),
             responseMetadata: aiResponseMetadata(from: raw, response: response, modelID: modelID),
             uploadedVideos: videos.compactMap { $0["type"] == "uploaded" ? $0["mediaType"]?.stringValue.map(UploadedVideo.init) : nil }
         )
+    }
+
+    private func videoResponse(
+        for request: AIHTTPRequest,
+        requestBody: JSONValue
+    ) async throws -> (JSONValue, AIHTTPResponse) {
+        let transport = config.transport
+        let response: AIHTTPResponse
+        if let streamingTransport = transport as? any AIStreamingTransport {
+            let stream = try await streamingTransport.stream(request)
+            if (200..<300).contains(stream.statusCode),
+               stream.headerValue("content-type")?.lowercased().hasPrefix("text/event-stream") == true {
+                defer { stream.cancelBody() }
+                guard stream.bodyAvailable else {
+                    throw AIError.invalidResponse(provider: providerID, message: "SSE response body is empty.")
+                }
+                for try await event in serverSentEvents(from: stream.body, maxEventSize: gatewayVideoMaxEventSize)
+                    where event.data != "[DONE]" {
+                    return (try decodeJSONBody(Data(event.data.utf8)), httpResponseHead(from: stream, request: request))
+                }
+                throw AIError.invalidResponse(provider: providerID, message: "SSE stream ended without a data event.")
+            }
+            response = try await bufferedHTTPResponse(from: stream, request: request)
+        } else {
+            response = try await transport.send(request)
+        }
+
+        guard (200..<300).contains(response.statusCode) else {
+            throw gatewayAPICallError(
+                provider: providerID, response: response, authMethod: config.authMethod,
+                requestBody: requestBody, requestURL: request.url
+            )
+        }
+        // Retain buffered JSON and SSE for transports that only implement send.
+        var parser = ServerSentEventParser(maxEventSize: gatewayVideoMaxEventSize)
+        let events = try parser.append(response.body)
+        if let event = events.first(where: { $0.data != "[DONE]" }) {
+            return (try decodeJSONBody(Data(event.data.utf8)), response)
+        }
+        return (try response.jsonValue(), response)
     }
 
     public func handleVideoGenerationWebhookOption(
@@ -282,6 +318,9 @@ public final class GatewayVideoModel: AsyncVideoModel, @unchecked Sendable {
     }
 }
 
+// A single Gateway result can contain several base64-encoded videos.
+private let gatewayVideoMaxEventSize = 512 * 1024 * 1024
+
 private func gatewayVideoBody(_ request: VideoGenerationRequest) -> [String: JSONValue] {
     // Upstream `generateVideo` always passes `n` (default 1) and
     // `providerOptions` (default `{}`); the Gateway adapter omits falsy
@@ -326,9 +365,10 @@ private func gatewayVideoFrameImage(_ frameImage: VideoFrameImage) -> JSONValue 
     ])
 }
 
-public final class GatewayRerankingModel: RerankingModel, @unchecked Sendable {
+public final class GatewayRerankingModel: RerankingModel, AITelemetryRedactingModel, @unchecked Sendable {
     public let providerID: String
     public let modelID: String
+    public var telemetryRedactor: AITelemetryRedactor? { gatewayRedactRequestTelemetry }
     private let config: GatewayModelConfiguration
 
     init(modelID: String, config: GatewayModelConfiguration) {
@@ -361,9 +401,10 @@ public final class GatewayRerankingModel: RerankingModel, @unchecked Sendable {
     }
 }
 
-public final class GatewaySpeechModel: StreamingSpeechModel, @unchecked Sendable {
+public final class GatewaySpeechModel: StreamingSpeechModel, AITelemetryRedactingModel, @unchecked Sendable {
     public let providerID: String
     public let modelID: String
+    public var telemetryRedactor: AITelemetryRedactor? { gatewayRedactRequestTelemetry }
     let config: GatewayModelConfiguration
 
     let webSocketTransport: any AIDuplexWebSocketTransport
@@ -407,9 +448,11 @@ public final class GatewaySpeechModel: StreamingSpeechModel, @unchecked Sendable
 public final class GatewayTranscriptionModel:
     TranscriptionModel,
     StreamingTranscriptionModel,
+    AITelemetryRedactingModel,
     @unchecked Sendable {
     public let providerID: String
     public let modelID: String
+    public var telemetryRedactor: AITelemetryRedactor? { gatewayRedactRequestTelemetry }
     let config: GatewayModelConfiguration
     let webSocketTransport: any AIDuplexWebSocketTransport
 

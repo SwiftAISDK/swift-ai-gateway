@@ -35,6 +35,24 @@ struct GatewayModelConfiguration: AIProviderHTTPConfiguration {
         gatewayAPICallError(provider: providerID, response: response, authMethod: authMethod)
     }
 
+    func sendJSONResponse(
+        path: String,
+        modelID: String,
+        body: JSONValue,
+        headers: [String: String] = [:],
+        abortSignal: AIAbortSignal? = nil
+    ) async throws -> (json: JSONValue, response: AIHTTPResponse) {
+        let request = try request(path: path, modelID: modelID, body: body, headers: headers, abortSignal: abortSignal)
+        let response = try await transport.send(request)
+        guard (200..<300).contains(response.statusCode) else {
+            throw gatewayAPICallError(
+                provider: providerID, response: response, authMethod: authMethod,
+                requestBody: body, requestURL: request.url
+            )
+        }
+        return (try response.jsonValue(), response)
+    }
+
     /// The configured `ai-gateway-auth-method` header (`api-key` or `oidc`).
     var authMethod: String? { gatewayAuthMethod(from: headers) }
 }

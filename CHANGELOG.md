@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0
+## 1.6.0
 
-- Add native Extraction V4, route-aware Realtime Live sessions and typed access-policy denial details. Existing turn-based sessions and their token workflow remain available. Reviewed npm: @ai-sdk/gateway 4.0.146 to 4.0.152. Offline validation passed: node Scripts/test-packages.mjs (56 packages, 3672 owning tests and 1760 compatibility tests), generation, tooling, isolation, and version selection. See Docs/Archive/WeeklyUpstreamAudit20261122.md for retained gaps. Paid provider calls were skipped.
-  Compatibility: Additive factories and metadata. Requires SwiftAI Core 1.7.0 for source-compatible structured errors and correct retry handling.
+- Add Gateway BYOK credential redaction for SDK telemetry, preserve original request diagnostics for applications, expose language stream request metadata and accept large video SSE results. Reviewed npm @ai-sdk/gateway 4.0.152 to 4.0.157. Offline validation passed with 56 owning packages, 3839 reported owning tests, 1761 compatibility tests and 55 tooling tests. The source audit records matching-release changes and retained coverage gaps. Paid provider calls were skipped.
+  Compatibility: Additive telemetry-redactor conformances and existing stream metadata case. Existing send-only transport behavior and named model APIs remain available. Requires the Core release that exports AITelemetryRedactingModel and the event-size-aware SSE parser.

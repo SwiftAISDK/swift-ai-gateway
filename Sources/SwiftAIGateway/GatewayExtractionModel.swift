@@ -3,9 +3,10 @@ import SwiftAIProviderUtilities
 import SwiftAITransport
 
 /// Gateway's native Extraction Model V4 endpoint.
-public struct GatewayExtractionModel: AIExtractionModelV4 {
+public struct GatewayExtractionModel: AIExtractionModelV4, AITelemetryRedactingModel {
     public let providerID: String
     public let modelID: String
+    public var telemetryRedactor: AITelemetryRedactor? { gatewayRedactRequestTelemetry }
 
     /// Individual models can reject field types that the Gateway can send.
     public let supportedFieldTypes = AIExtractionFieldType.allCases
@@ -54,7 +55,9 @@ public struct GatewayExtractionModel: AIExtractionModelV4 {
                 statusCode: response.statusCode,
                 body: response.bodyText,
                 headers: response.headers,
-                authMethod: config.authMethod
+                authMethod: config.authMethod,
+                requestBody: body,
+                requestURL: request.url
             )
             if error.upstreamType == "invalid_request_error",
                let parameter = error.response?["error"]?["param"],
@@ -104,7 +107,8 @@ public struct GatewayExtractionModel: AIExtractionModelV4 {
                 response: raw ?? .string(response.bodyText),
                 headers: response.headers,
                 isRetryable: true,
-                cause: AIAPICallError(provider: providerID, statusCode: response.statusCode,
+                cause: AIAPICallError(provider: providerID, url: request.url.absoluteString, requestBody: body,
+                                      statusCode: response.statusCode,
                                       responseHeaders: response.headers, responseBody: response.bodyText)
             )
         }

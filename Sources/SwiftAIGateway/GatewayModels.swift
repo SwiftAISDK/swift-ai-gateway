@@ -367,6 +367,7 @@ public enum GatewayTools {
 public final class GatewayLanguageModel: LanguageModel, @unchecked Sendable {
     public let providerID: String
     public let modelID: String
+    public var telemetryRedactor: AITelemetryRedactor? { gatewayRedactRequestTelemetry }
     fileprivate let config: GatewayModelConfiguration
 
     init(modelID: String, config: GatewayModelConfiguration) {
@@ -419,10 +420,11 @@ public final class GatewayLanguageModel: LanguageModel, @unchecked Sendable {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
+                    let body = gatewayLanguageCallOptions(for: request, streaming: true)
                     let httpRequest = try config.request(
                         path: "/language-model",
                         modelID: modelID,
-                        body: gatewayLanguageCallOptions(for: request, streaming: true),
+                        body: body,
                         headers: request.headers.mergingHeaders(modelHeaders(streaming: true)),
                         abortSignal: request.abortSignal
                     )
@@ -433,9 +435,18 @@ public final class GatewayLanguageModel: LanguageModel, @unchecked Sendable {
                         throw gatewayTransportError(error)
                     }
                     guard (200..<300).contains(response.statusCode) else {
-                        throw gatewayAPICallError(provider: providerID, response: try await bufferedHTTPResponse(from: response, request: httpRequest), authMethod: config.authMethod)
+                        throw gatewayAPICallError(
+                            provider: providerID,
+                            response: try await bufferedHTTPResponse(from: response, request: httpRequest),
+                            authMethod: config.authMethod,
+                            requestBody: body,
+                            requestURL: httpRequest.url
+                        )
                     }
                     let responseHead = httpResponseHead(from: response, request: httpRequest)
+                    continuation.yield(.requestMetadata(.init(
+                        body: body, headers: request.headers, url: httpRequest.url.absoluteString
+                    )))
                     continuation.yield(.responseMetadata(aiResponseMetadata(response: responseHead, modelID: modelID)))
                     var toolBuffers: [String: GatewayStreamingToolCall] = [:]
                     // Inputs closed by `tool-input-end` that still wait for the
@@ -737,10 +748,11 @@ extension GatewayLanguageModel: BatchLanguageModel {
             body["callbackUrl"] = .string(webhookURL)
         }
 
+        let requestBody = JSONValue.object(body)
         let request = try config.request(
             path: "/batch/start",
             modelID: modelID,
-            body: .object(body),
+            body: requestBody,
             headers: gatewayBatchHeaders(
                 options.headers,
                 modelID: modelID,
@@ -751,7 +763,10 @@ extension GatewayLanguageModel: BatchLanguageModel {
         )
         let response = try await config.transport.send(request)
         guard (200..<300).contains(response.statusCode) else {
-            throw gatewayAPICallError(provider: providerID, response: response, authMethod: config.authMethod)
+            throw gatewayAPICallError(
+                provider: providerID, response: response, authMethod: config.authMethod,
+                requestBody: requestBody, requestURL: request.url
+            )
         }
         let raw = try response.jsonValue()
         guard let batchID = raw["batchId"]?.stringValue else {
@@ -829,8 +844,9 @@ extension GatewayLanguageModel: BatchLanguageModel {
 
 
 /// Provider-owned, text-only Gateway Batch V4 service.
-public final class GatewayBatchProvider: AIBatchProvider, @unchecked Sendable {
+public final class GatewayBatchProvider: AIBatchProvider, AITelemetryRedactingModel, @unchecked Sendable {
     public let providerID: String
+    public var telemetryRedactor: AITelemetryRedactor? { gatewayRedactRequestTelemetry }
     public let supportedURLs: [String: [AISupportedURLPattern]] = [
         "*/*": [AISupportedURLPattern { _ in true }]
     ]
@@ -887,10 +903,11 @@ public final class GatewayBatchProvider: AIBatchProvider, @unchecked Sendable {
         ]
         if !forwardedOptions.isEmpty { body["providerOptions"] = .object(forwardedOptions) }
         if let webhookURL = options.webhookURL { body["callbackUrl"] = .string(webhookURL) }
+        let requestBody = JSONValue.object(body)
         let request = try config.request(
             path: "/batch/start",
             modelID: modelID,
-            body: .object(body),
+            body: requestBody,
             headers: gatewayBatchHeaders(
                 options.headers,
                 modelID: modelID,
@@ -901,7 +918,10 @@ public final class GatewayBatchProvider: AIBatchProvider, @unchecked Sendable {
         )
         let response = try await config.transport.send(request)
         guard (200..<300).contains(response.statusCode) else {
-            throw gatewayAPICallError(provider: config.providerID, response: response, authMethod: config.authMethod)
+            throw gatewayAPICallError(
+                provider: config.providerID, response: response, authMethod: config.authMethod,
+                requestBody: requestBody, requestURL: request.url
+            )
         }
         let raw = try response.jsonValue()
         guard let batchID = raw["batchId"]?.stringValue else {

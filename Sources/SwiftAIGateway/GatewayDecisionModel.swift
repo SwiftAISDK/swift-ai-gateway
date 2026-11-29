@@ -6,11 +6,12 @@ import SwiftAI
 
 
 /// Gateway's native Decision Model V4 endpoint.
-public final class GatewayDecisionModel: AIDecisionModelV4, @unchecked Sendable {
+public final class GatewayDecisionModel: AIDecisionModelV4, AITelemetryRedactingModel, @unchecked Sendable {
     public let specificationVersion = "v4"
     public let supportedQuestionTypes: [AIDecisionQuestionType] = [.choice, .score, .boolean]
     public let providerID: String
     public let modelID: String
+    public var telemetryRedactor: AITelemetryRedactor? { gatewayRedactRequestTelemetry }
 
     private let config: GatewayModelConfiguration
 
@@ -39,10 +40,11 @@ public final class GatewayDecisionModel: AIDecisionModelV4, @unchecked Sendable 
             body["providerOptions"] = .object(options.providerOptions)
         }
 
+        let requestBody = JSONValue.object(body)
         let request = try config.request(
             path: "/decision-model",
             modelID: modelID,
-            body: .object(body),
+            body: requestBody,
             headers: options.headers.mergingHeaders([
                 "ai-decision-model-specification-version": "4",
                 "ai-model-id": modelID
@@ -62,7 +64,9 @@ public final class GatewayDecisionModel: AIDecisionModelV4, @unchecked Sendable 
                 statusCode: response.statusCode,
                 body: response.bodyText,
                 headers: response.headers,
-                authMethod: config.authMethod
+                authMethod: config.authMethod,
+                requestBody: requestBody,
+                requestURL: request.url
             )
         }
 

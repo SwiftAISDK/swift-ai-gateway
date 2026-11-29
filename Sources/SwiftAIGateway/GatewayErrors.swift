@@ -55,10 +55,19 @@ func gatewayErrorFromHTTPStatus(
     statusCode: Int,
     body: String,
     headers: [String: String],
-    authMethod: String?
+    authMethod: String?,
+    requestBody: JSONValue? = nil,
+    requestURL: URL? = nil
 ) -> GatewayError {
     if let raw = try? secureJSONParse(body) {
-        let cause = gatewayAPICallCause(statusCode: statusCode, response: raw, headers: headers)
+        let cause = AIAPICallError(
+            provider: "gateway",
+            url: requestURL?.absoluteString,
+            requestBody: requestBody,
+            statusCode: statusCode,
+            responseHeaders: headers,
+            responseBody: getErrorMessage(raw)
+        )
         if let error = raw["error"],
            let message = error["message"]?.stringValue {
             let type = gatewayErrorType(error["type"]?.stringValue)
@@ -108,6 +117,8 @@ func gatewayErrorFromHTTPStatus(
         headers: headers,
         cause: AIAPICallError(
             provider: "gateway",
+            url: requestURL?.absoluteString,
+            requestBody: requestBody,
             statusCode: statusCode,
             responseHeaders: headers,
             responseBody: body.isEmpty ? "unknown error" : body
@@ -205,19 +216,6 @@ func gatewayTransportError(_ error: any Error) -> any Error {
     gatewayErrorForThrownError(error).map(AIError.gateway) ?? error
 }
 
-private func gatewayAPICallCause(
-    statusCode: Int,
-    response: JSONValue,
-    headers: [String: String]
-) -> AIAPICallError {
-    AIAPICallError(
-        provider: "gateway",
-        statusCode: statusCode,
-        responseHeaders: headers,
-        responseBody: getErrorMessage(response)
-    )
-}
-
 private func gatewayErrorType(_ raw: String?) -> GatewayErrorType {
     switch raw {
     case GatewayErrorType.authenticationError.rawValue:
@@ -249,13 +247,38 @@ func gatewayAPICallError(provider: String, response: AIHTTPResponse) -> AIError 
     gatewayAPICallError(provider: provider, statusCode: response.statusCode, body: response.bodyText, headers: response.headers)
 }
 
-func gatewayAPICallError(provider: String, response: AIHTTPResponse, authMethod: String?) -> AIError {
-    gatewayAPICallError(provider: provider, statusCode: response.statusCode, body: response.bodyText, headers: response.headers, authMethod: authMethod)
+func gatewayAPICallError(
+    provider: String,
+    response: AIHTTPResponse,
+    authMethod: String?,
+    requestBody: JSONValue? = nil,
+    requestURL: URL? = nil
+) -> AIError {
+    gatewayAPICallError(
+        provider: provider,
+        statusCode: response.statusCode,
+        body: response.bodyText,
+        headers: response.headers,
+        authMethod: authMethod,
+        requestBody: requestBody,
+        requestURL: requestURL
+    )
 }
 
-func gatewayAPICallError(provider: String, statusCode: Int, body: String, headers: [String: String] = [:], authMethod: String? = nil) -> AIError {
+func gatewayAPICallError(
+    provider: String,
+    statusCode: Int,
+    body: String,
+    headers: [String: String] = [:],
+    authMethod: String? = nil,
+    requestBody: JSONValue? = nil,
+    requestURL: URL? = nil
+) -> AIError {
     if provider.hasPrefix("gateway") {
-        return .gateway(gatewayErrorFromHTTPStatus(statusCode: statusCode, body: body, headers: headers, authMethod: authMethod))
+        return .gateway(gatewayErrorFromHTTPStatus(
+            statusCode: statusCode, body: body, headers: headers, authMethod: authMethod,
+            requestBody: requestBody, requestURL: requestURL
+        ))
     }
     return SwiftAITransport.apiCallError(provider: provider, statusCode: statusCode, body: body, headers: headers)
 }
