@@ -14,7 +14,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "SwiftAIGateway", dependencies: [.product(name: "SwiftAI", package: "swift-ai-core"), .product(name: "SwiftAIProvider", package: "swift-ai-core"), .product(name: "SwiftAITransport", package: "swift-ai-core"), .product(name: "SwiftAIProviderUtilities", package: "swift-ai-core")]),
-        .testTarget(name: "SwiftAIGatewayTests", dependencies: ["SwiftAIGateway", .product(name: "SwiftAI", package: "swift-ai-core"), .product(name: "SwiftAIProvider", package: "swift-ai-core"), .product(name: "SwiftAITransport", package: "swift-ai-core"), .product(name: "SwiftAIProviderUtilities", package: "swift-ai-core")])
+        .testTarget(name: "SwiftAIGatewayTests", dependencies: ["SwiftAIGateway", .product(name: "SwiftAI", package: "swift-ai-core"), .product(name: "SwiftAIProvider", package: "swift-ai-core"), .product(name: "SwiftAITransport", package: "swift-ai-core"), .product(name: "SwiftAIProviderUtilities", package: "swift-ai-core")], resources: [.process("Fixtures")])
     ],
     swiftLanguageModes: [.v6]
 )

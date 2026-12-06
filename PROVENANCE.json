@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "package": "swift-ai-gateway",
-  "version": "1.6.0",
-  "releaseID": "weekly-upstream-20261129",
+  "version": "1.7.0",
+  "releaseID": "weekly-upstream-20261206",
   "source": {
-    "commit": "7f1e3b6e828e63edba852168f3fbc7c2152de2ef",
-    "baseCommit": "7f1e3b6e828e63edba852168f3fbc7c2152de2ef",
+    "commit": "dc8154cc9d43964f83fbcb91c9378b3be992c0f9",
+    "baseCommit": "dc8154cc9d43964f83fbcb91c9378b3be992c0f9",
     "workingTree": false,
-    "inputsSHA256": "7b87daacc31cbe46864627971576e9bbc663756ee41617776d89e8f269e36151"
+    "inputsSHA256": "88a3578f186faee06c0e0a35568011f2f5dc3dace80922669b8772a51934a37a"
   },
   "dependencies": [
     {
@@ -17,22 +17,22 @@
   ],
   "changes": [
     {
-      "id": "weekly-upstream-20261129",
-      "notes": "Add Gateway BYOK credential redaction for SDK telemetry, preserve original request diagnostics for applications, expose language stream request metadata and accept large video SSE results. Reviewed npm @ai-sdk/gateway 4.0.152 to 4.0.157. Offline validation passed with 56 owning packages, 3839 reported owning tests, 1761 compatibility tests and 55 tooling tests. The source audit records matching-release changes and retained coverage gaps. Paid provider calls were skipped.",
-      "compatibility": "Additive telemetry-redactor conformances and existing stream metadata case. Existing send-only transport behavior and named model APIs remain available. Requires the Core release that exports AITelemetryRedactingModel and the event-size-aware SSE parser."
+      "id": "weekly-upstream-20261206",
+      "notes": "Add the server-executed Tako Contents tool with configuration, request serialization, input schema and output validation. Upstream evidence reviewed against @ai-sdk/gateway 4.0.163.",
+      "compatibility": "Additive Swift interfaces and model capabilities with a compatible dependency range."
     }
   ],
   "canonicalDirectory": "Packages/swift-ai-gateway",
   "upstream": [
     {
       "name": "@ai-sdk/gateway",
-      "reviewedVersion": "4.0.157",
+      "reviewedVersion": "4.0.163",
       "ledgerKind": "provider",
-      "evidence": "`AIProviders.gateway`, `GatewayProvider`, `GatewayModels.swift`, `GatewayStreamingTranscriptionModel.swift`, `GatewayTests.swift`, `Gateway*UpstreamParityTests.swift`; 2026-11-29 delta: Docs/Archive/WeeklyUpstreamAudit20261129.json",
+      "evidence": "`AIProviders.gateway`, `GatewayProvider`, `GatewayModels.swift`, `GatewayStreamingTranscriptionModel.swift`, `GatewayTests.swift`, `Gateway*UpstreamParityTests.swift`; 2026-12-06 delta: Docs/Archive/WeeklyUpstreamAudit20261206.json",
       "reviewStatus": "imported-reviewed-with-gaps",
-      "archiveIntegrity": "sha512-2JL4w9I8pSoIONA9LJDdga+L57ousY2PxJrf+Qx2w4AEjYGynYjUTXNDLFvtmgYx9nfKx+8hQug8Z0YBeP+3yg==",
-      "sourceRef": "npm:@ai-sdk/gateway@4.0.157",
-      "testRef": "71aa4dd03a840c9a98bc7426402a96fb9fe147c2",
+      "archiveIntegrity": "sha512-ueAF0MX1UqYHilDIXWjnNkwJBrMu8xHU7rCFGgm7zt1r1soxYETQ8HQybl+9oVQSXNSvWKZ3RgHKJFeLOPE6Qg==",
+      "sourceRef": "npm:@ai-sdk/gateway@4.0.163",
+      "testRef": "768cd3ac4d4940cfe989a32d48dd3701d2ab835e",
       "testRefRelationship": "matching-release",
       "contractFamilies": [
         "DecisionModelV4",
@@ -48,7 +48,7 @@
         "TranscriptionModelV4",
         "VideoModelV4"
       ],
-      "contractReview": "2026-11-29 examined published source, wire and declaration changes against the exact release test files. See Docs/Archive/WeeklyUpstreamAudit20261129.json for translated cases, unchanged coverage and limits."
+      "contractReview": "Reviewed the published archive and the matching-release behavior delta. The referenced audit records current translations and retained historical coverage limits."
     }
   ],
   "note": "Independent port. Imported test refs and contract review gaps retain their original status; export is not new upstream parity proof.",
@@ -63,11 +63,11 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Package.swift",
-      "sha256": "4bbbc98884016686682f95b7ed950b5ece854557408b1b1407a35aa3fbaecaff"
+      "sha256": "c5b799c74fdc2c11baf6506070646f0516ce718ed2bb93f93f892e3524be3608"
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Porting/map.json",
-      "sha256": "d3e5edf04fcfa8ba59758e0efeaf53161cc99d44b783eb1d0c94c608ed805d50"
+      "sha256": "72ceffa508a119d21b828f9b2128c045908a3928cfb0e12bce0ca6f4fe93311e"
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/README.md",
@@ -107,7 +107,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Sources/SwiftAIGateway/GatewayModels.swift",
-      "sha256": "c81b12d38cab9d4a8cae365f177c5835daa4dd6f02c475d0ad60724771895bf2"
+      "sha256": "ed3ba91b5ae78c66535e9881d26f2b9ed5a11feee96bc492d511bea0bdfb10fb"
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Sources/SwiftAIGateway/GatewayParsing.swift",
@@ -115,7 +115,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Sources/SwiftAIGateway/GatewayProvider.swift",
-      "sha256": "5dcffae255d9e077a98d0736af9fea1bc5d1897318c46b3228f36cc23ecd0f98"
+      "sha256": "3fdce19237deb28e5c7b5d6f351b0e6119ae58b47331d511854e94b80c3f2c69"
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Sources/SwiftAIGateway/GatewayRealtimeAuth.swift",
@@ -146,8 +146,16 @@
       "sha256": "8d01bd3d0e173711bb64bb9446fa9d67f1e6cd35966d60b75e56cffbb81a65c7"
     },
     {
+      "canonicalPath": "Packages/swift-ai-gateway/Sources/SwiftAIGateway/GatewayTakoContentsSchemas.swift",
+      "sha256": "c94cb19773437944396a62cad8fe607da89448971a27572487be16ed7219cf40"
+    },
+    {
       "canonicalPath": "Packages/swift-ai-gateway/Tests/SwiftAIGatewayTests/FixtureDownloadTransport.swift",
       "sha256": "8cfac6634d0d36432d99ebd391a949b593e9eae65d263dc99d441a59fbf0a767"
+    },
+    {
+      "canonicalPath": "Packages/swift-ai-gateway/Tests/SwiftAIGatewayTests/Fixtures/tako-contents.upstream-cases.json",
+      "sha256": "c4f634f043de57ef9bc084948d770ab2630798e2e1a3b5d3117c2ff890b6ef97"
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Tests/SwiftAIGatewayTests/GatewayAccessPolicyAndCatalogUpstreamTests.swift",
@@ -182,8 +190,12 @@
       "sha256": "eeb6b511b3ddc2323ff611f820c78c36f4c0f27e7b59a82459cecf851c6f4370"
     },
     {
+      "canonicalPath": "Packages/swift-ai-gateway/Tests/SwiftAIGatewayTests/GatewayTakoContentsUpstreamTests.swift",
+      "sha256": "17b985d2b6a606417012810084b2e0ae6e2d556b4b57259b32658765401c74e5"
+    },
+    {
       "canonicalPath": "Packages/swift-ai-gateway/Tests/SwiftAIGatewayTests/GatewayTests.swift",
-      "sha256": "b9d17ee90abc5dcf4f54ebea92ee90818d9b4d38f7c0e71698c509e3387c0903"
+      "sha256": "28f67f3533992e0fe21a4585beacf5112c9e0c62a5c856720d9b118121af4cff"
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Tests/SwiftAIGatewayTests/GatewayUpstreamParityAugust2026Tests.swift",

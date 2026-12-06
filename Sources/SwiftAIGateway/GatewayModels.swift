@@ -33,6 +33,44 @@ public struct GatewayTakoDataSourceConfig: Equatable, Sendable {
     }
 }
 
+/// Application controls for the Gateway's provider-executed Tako Contents tool.
+public struct GatewayTakoContentsConfig: Equatable, Sendable {
+    public enum Mode: String, Sendable { case inline, url }
+    public enum ContentFormat: String, Sendable {
+        case cardJSON = "card_json", csv, jsonCompact = "json_compact", jsonRecords = "json_records"
+    }
+
+    public var mode: Mode?
+    public var contentFormat: ContentFormat?
+    public var maxRows: Int?
+    public var maxChars: Int?
+    public var premium: Bool?
+    public var maxCostUSD: Double?
+    public var extraBody: [String: JSONValue]
+
+    public init(
+        mode: Mode? = nil, contentFormat: ContentFormat? = nil, maxRows: Int? = nil,
+        maxChars: Int? = nil, premium: Bool? = nil, maxCostUSD: Double? = nil,
+        extraBody: [String: JSONValue] = [:]
+    ) {
+        self.mode = mode
+        self.contentFormat = contentFormat
+        self.maxRows = maxRows
+        self.maxChars = maxChars
+        self.premium = premium
+        self.maxCostUSD = maxCostUSD
+        self.extraBody = extraBody
+    }
+
+    /// The shape of the input visible to the model.
+    public static var inputSchema: JSONValue { gatewayTakoContentsInputSchema }
+
+    /// Checks a stored tool result, preserving provider-defined additions.
+    public static func validateOutput(_ value: JSONValue) throws {
+        try AIJSONSchemaValidator.validate(value, schema: gatewayTakoContentsOutputSchema)
+    }
+}
+
 public struct GatewayTakoWebSourceConfig: Equatable, Sendable {
     public var count: Int?
     public var includeContents: Bool?
@@ -250,6 +288,22 @@ public enum GatewayTools {
         if let maxCharsTotal { args["maxCharsTotal"] = .number(Double(maxCharsTotal)) }
         if let location { args["location"] = .string(location) }
         return providerTool(id: "gateway.parallel_search", name: "parallel_search", args: args)
+    }
+
+    /// Fetches exported card rows or web text for a result from Tako Search.
+    public static func takoContents(_ config: GatewayTakoContentsConfig = .init()) -> JSONValue {
+        let args: [String: JSONValue?] = [
+            "mode": config.mode.map { .string($0.rawValue) },
+            "contentFormat": config.contentFormat.map { .string($0.rawValue) },
+            "maxRows": config.maxRows.map { .number(Double($0)) },
+            "maxChars": config.maxChars.map { .number(Double($0)) },
+            "premium": config.premium.map(JSONValue.bool),
+            "maxCostUsd": config.maxCostUSD.map(JSONValue.number),
+            "extraBody": config.extraBody.isEmpty ? nil : .object(config.extraBody)
+        ]
+        var tool = providerTool(id: "gateway.tako_contents", name: "tako_contents", args: args.compactMapValues { $0 }).objectValue ?? [:]
+        tool["isProviderExecuted"] = true
+        return .object(tool)
     }
 
     public static func takoSearch(_ config: GatewayTakoSearchConfig = GatewayTakoSearchConfig()) -> JSONValue {

@@ -49,6 +49,7 @@
         "packages/gateway/src/tool/gateway-tool-error.test.ts",
         "packages/gateway/src/tool/parallel-search.test-d.ts",
         "packages/gateway/src/tool/parallel-search.test.ts",
+        "packages/gateway/src/tool/tako-contents.test.ts",
         "packages/gateway/src/tool/tako-search.test-d.ts",
         "packages/gateway/src/tool/tako-search.test.ts",
         "packages/gateway/src/vercel-environment.test.ts"
@@ -74,7 +75,8 @@
       "Sources/SwiftAIGateway/GatewayRealtimeModelLive.swift",
       "Sources/SwiftAIGateway/GatewayRequestTelemetry.swift",
       "Sources/SwiftAIGateway/GatewayStreamingSpeechModel.swift",
-      "Sources/SwiftAIGateway/GatewayStreamingTranscriptionModel.swift"
+      "Sources/SwiftAIGateway/GatewayStreamingTranscriptionModel.swift",
+      "Sources/SwiftAIGateway/GatewayTakoContentsSchemas.swift"
     ],
     "tests": [
       "Tests/SwiftAIGatewayTests/FixtureDownloadTransport.swift",
@@ -86,6 +88,7 @@
       "Tests/SwiftAIGatewayTests/GatewayLiveUpstreamTests.swift",
       "Tests/SwiftAIGatewayTests/GatewaySpeechSocketTestSupport.swift",
       "Tests/SwiftAIGatewayTests/GatewayStreamingTranscriptionUpstreamParityTests.swift",
+      "Tests/SwiftAIGatewayTests/GatewayTakoContentsUpstreamTests.swift",
       "Tests/SwiftAIGatewayTests/GatewayTests.swift",
       "Tests/SwiftAIGatewayTests/GatewayUpstreamParityAugust2026Tests.swift",
       "Tests/SwiftAIGatewayTests/ParityAuditCoreTests.swift",
@@ -97,7 +100,9 @@
       "Tests/SwiftAIGatewayTests/Weekly20261114RoutingTests.swift",
       "Tests/SwiftAIGatewayTests/WeeklyGatewaySpeech20261025Tests.swift"
     ],
-    "resources": []
+    "resources": [
+      "Tests/SwiftAIGatewayTests/Fixtures/tako-contents.upstream-cases.json"
+    ]
   },
   "differences": [
     {
