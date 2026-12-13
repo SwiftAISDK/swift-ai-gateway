@@ -4,7 +4,7 @@ import SwiftAITransport
 import Testing
 @testable import SwiftAIGateway
 
-// Translated from @ai-sdk/gateway 4.0.152's gateway-realtime-model-live.test.ts
+// Translated from @ai-sdk/gateway 4.0.167's gateway-realtime-model-live.test.ts
 // and the Live factory coverage in gateway-provider.test-d.ts.
 @Suite struct GatewayLiveUpstreamTests {
     @Test func declaresContinuousWebSocketCapabilities() throws {
@@ -143,6 +143,29 @@ import Testing
         }
         guard case let .invalidArgument(argument, _) = error else { Issue.record("Expected an invalid argument"); return }
         #expect(argument == "providerOptions.openai.\(fixture.0)")
+    }
+
+    @Test func ignoresUnsetPropertiesInLiveSessionAndContextOptions() async throws {
+        let model = try liveProvider().liveModel(liveID)
+        // JavaScript undefined fields are absent in a Swift JSON object. JSON null is distinct.
+        let unset: JSONValue? = nil
+        let part = JSONValue.object(["type": "input_text", "text": "Hi", "extra": unset])
+        let message = JSONValue.object(["type": "message", "role": "user", "content": [part], "extra": unset])
+        let session: [String: JSONValue] = [
+            "openai": [
+                "delegation": .object(["type": "client", "extra": unset]),
+                "voice": .object(["id": "voice_1", "extra": unset]),
+                "input": [message]
+            ]
+        ]
+        let config = try model.buildValidatedSessionConfig(.init(providerOptions: session))
+        #expect(config["providerOptions"]?["openai"]?["input"] == [liveInput("user", "input_text")])
+        let context: [String: JSONValue] = ["openai": .object(["channel": "thinking", "priority": unset])]
+        let wire = try await model.serializeClientEvent(.contextAppend(content: "Note", delegationID: nil, providerOptions: context))
+        #expect(wire == .json([
+            "type": "context-append", "content": "Note", "delegationId": .null,
+            "providerOptions": ["openai": ["channel": "thinking"]]
+        ]))
     }
 
     @Test func accepts128MessagesAndEverySupportedRoleAndPartType() throws {
@@ -313,7 +336,11 @@ private let liveMalformedOpenAIOptions: [(String, JSONValue)] = [
     ("store", "false"), ("input", [:]), ("input", [liveInput("user", "text")]), ("input", [liveInput("assistant", "input_text")]),
     ("input", [liveInput("system", "input_text")]),
     ("input", [["type": "message", "role": "user", "content": [["type": "input_text", "text": "Hi"]], "extra": true]]),
+    ("input", [["type": "message", "role": "user", "content": [["type": "input_text", "text": "Hi", "extra": true]]]]),
     ("input", [["type": "message", "role": "user", "content": []]]),
+    ("input", [["type": "message", "role": "user", "content": [
+        ["type": "input_text", "text": "Hi"], ["type": "input_text", "text": "Again"]
+    ]]]),
     ("input", .array(Array(repeating: liveInput("user", "input_text"), count: 129))),
     ("input", [.null])
 ]

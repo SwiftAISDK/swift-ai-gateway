@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "package": "swift-ai-gateway",
-  "version": "1.7.0",
-  "releaseID": "weekly-upstream-20261206",
+  "version": "1.7.1",
+  "releaseID": "weekly-upstream-20261213",
   "source": {
-    "commit": "dc8154cc9d43964f83fbcb91c9378b3be992c0f9",
-    "baseCommit": "dc8154cc9d43964f83fbcb91c9378b3be992c0f9",
+    "commit": "3952c6803df060bf4bbf729b0908717f1228a11b",
+    "baseCommit": "3952c6803df060bf4bbf729b0908717f1228a11b",
     "workingTree": false,
-    "inputsSHA256": "88a3578f186faee06c0e0a35568011f2f5dc3dace80922669b8772a51934a37a"
+    "inputsSHA256": "f7b6b85f01b82b790b836c46ecfdfcb546ac740f0ac3cef007baba4143dfd606"
   },
   "dependencies": [
     {
@@ -17,22 +17,22 @@
   ],
   "changes": [
     {
-      "id": "weekly-upstream-20261206",
-      "notes": "Add the server-executed Tako Contents tool with configuration, request serialization, input schema and output validation. Upstream evidence reviewed against @ai-sdk/gateway 4.0.163.",
-      "compatibility": "Additive Swift interfaces and model capabilities with a compatible dependency range."
+      "id": "weekly-upstream-20261213",
+      "notes": "Refresh the Gateway request identifier and verify Live input and context validation with the 4.0.167 scenarios.",
+      "compatibility": "Swift already validates single-part messages and omits unset properties. Existing open model strings accept the additional upstream IDs."
     }
   ],
   "canonicalDirectory": "Packages/swift-ai-gateway",
   "upstream": [
     {
       "name": "@ai-sdk/gateway",
-      "reviewedVersion": "4.0.163",
+      "reviewedVersion": "4.0.167",
       "ledgerKind": "provider",
-      "evidence": "`AIProviders.gateway`, `GatewayProvider`, `GatewayModels.swift`, `GatewayStreamingTranscriptionModel.swift`, `GatewayTests.swift`, `Gateway*UpstreamParityTests.swift`; 2026-12-06 delta: Docs/Archive/WeeklyUpstreamAudit20261206.json",
+      "evidence": "Packages/swift-ai-gateway/Porting/upstream-tests.json and Docs/Archive/WeeklyUpstreamAudit20261213.json",
       "reviewStatus": "imported-reviewed-with-gaps",
-      "archiveIntegrity": "sha512-ueAF0MX1UqYHilDIXWjnNkwJBrMu8xHU7rCFGgm7zt1r1soxYETQ8HQybl+9oVQSXNSvWKZ3RgHKJFeLOPE6Qg==",
-      "sourceRef": "npm:@ai-sdk/gateway@4.0.163",
-      "testRef": "768cd3ac4d4940cfe989a32d48dd3701d2ab835e",
+      "archiveIntegrity": "sha512-VonYPckLc/AtydRUcgEj0NbazkY65uHBcpp/V1KyIPpofIqL+HaP2hjf86qRq7GLPuhDQtoxQi0JUW3rtqipSg==",
+      "sourceRef": "npm:@ai-sdk/gateway@4.0.167",
+      "testRef": "2c6308e770ace7cbce9d83e953e123571b5119ba",
       "testRefRelationship": "matching-release",
       "contractFamilies": [
         "DecisionModelV4",
@@ -48,7 +48,7 @@
         "TranscriptionModelV4",
         "VideoModelV4"
       ],
-      "contractReview": "Reviewed the published archive and the matching-release behavior delta. The referenced audit records current translations and retained historical coverage limits."
+      "contractReview": "Refresh the Gateway request identifier and verify Live input and context validation with the 4.0.167 scenarios. Swift already validates single-part messages and omits unset properties. Existing open model strings accept the additional upstream IDs."
     }
   ],
   "note": "Independent port. Imported test refs and contract review gaps retain their original status; export is not new upstream parity proof.",
@@ -115,7 +115,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Sources/SwiftAIGateway/GatewayProvider.swift",
-      "sha256": "3fdce19237deb28e5c7b5d6f351b0e6119ae58b47331d511854e94b80c3f2c69"
+      "sha256": "12294837bfbcb7480817e2fcb45b88ef97e4d7d46c6a8c03a5e09b71dcbaa4b6"
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Sources/SwiftAIGateway/GatewayRealtimeAuth.swift",
@@ -179,7 +179,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Tests/SwiftAIGatewayTests/GatewayLiveUpstreamTests.swift",
-      "sha256": "7b8d000f197c7b5dcdab2af3341d8062e0cef983665f56a08d5f46c25edaa084"
+      "sha256": "198d4a8cdf2bd3d4984a872eba5ac8d978cdb1b42bdac7bd8134f9a5d5c97b5c"
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Tests/SwiftAIGatewayTests/GatewaySpeechSocketTestSupport.swift",
@@ -195,7 +195,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Tests/SwiftAIGatewayTests/GatewayTests.swift",
-      "sha256": "28f67f3533992e0fe21a4585beacf5112c9e0c62a5c856720d9b118121af4cff"
+      "sha256": "71260073e76340593486f78591bccfe61a90ea0148d86bf25c2ddecf374784ed"
     },
     {
       "canonicalPath": "Packages/swift-ai-gateway/Tests/SwiftAIGatewayTests/GatewayUpstreamParityAugust2026Tests.swift",

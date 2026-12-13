@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.7.0
+## 1.7.1
 
-- Add the server-executed Tako Contents tool with configuration, request serialization, input schema and output validation. Upstream evidence reviewed against @ai-sdk/gateway 4.0.163.
-  Compatibility: Additive Swift interfaces and model capabilities with a compatible dependency range.
+- Refresh the Gateway request identifier and verify Live input and context validation with the 4.0.167 scenarios.
+  Compatibility: Swift already validates single-part messages and omits unset properties. Existing open model strings accept the additional upstream IDs.
