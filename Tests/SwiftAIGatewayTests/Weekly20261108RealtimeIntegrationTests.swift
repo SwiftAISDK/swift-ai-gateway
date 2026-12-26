@@ -7,6 +7,12 @@ import SwiftAITransport
 @testable import SwiftAIGateway
 
 @Suite struct Weekly20261108GatewayNativeSessionTests {
+    @Test func forwardsVideoFrameAndEventID() async throws {
+        let model = try GatewayProvider(configuration: .init(apiKey: "key")).realtimeModel("google/gemini-3.8-live")
+        #expect(try await model.serializeClientEvent(.inputVideoAppend(frame: "AA==", mediaType: "image/jpeg", eventID: "frame-1")) ==
+            .json(["type": "input-video-append", "frame": "AA==", "mediaType": "image/jpeg", "eventId": "frame-1"]))
+    }
+
     @Test func serverConnectionComposesSetupInputUsageAndClosure() async throws {
         let socket = WeeklyRealtimeFixture()
         let model = try GatewayProvider(configuration: .init(apiKey: "key"), teamIDOrSlug: "team_native").realtimeModel("openai/gpt-realtime-2")

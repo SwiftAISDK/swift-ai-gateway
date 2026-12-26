@@ -7,6 +7,25 @@ import Testing
 // Translated from @ai-sdk/gateway 4.0.167's gateway-realtime-model-live.test.ts
 // and the Live factory coverage in gateway-provider.test-d.ts.
 @Suite struct GatewayLiveUpstreamTests {
+    @Test(arguments: ["low", "medium", "high"])
+    func live12ForwardsSpeechEagerness(_ eagerness: String) async throws {
+        let model = try liveProvider().experimentalRealtime("openai/gpt-live-1.2")
+        #expect(model.providerID == "gateway.live")
+        let options: [String: JSONValue] = ["openai": ["speechEagerness": .string(eagerness)]]
+        let wire = try await model.serializeClientEvent(.sessionStart(.init(providerOptions: options)))
+        #expect(wire == .json(["type": "session-start", "modelId": "openai/gpt-live-1.2",
+                              "config": ["providerOptions": .object(options)]]))
+    }
+
+    @Test(arguments: ["HIGH", "extreme", "", .null, 1, ["level": "high"]] as [JSONValue])
+    func rejectsInvalidSpeechEagerness(_ value: JSONValue) throws {
+        let model = try liveProvider().liveModel(liveID)
+        #expect(throws: AIError.invalidArgument(argument: "providerOptions.openai.speechEagerness",
+            message: "speechEagerness must be \"low\", \"medium\", or \"high\".")) {
+            try model.buildValidatedSessionConfig(.init(providerOptions: ["openai": ["speechEagerness": value]]))
+        }
+    }
+
     @Test func declaresContinuousWebSocketCapabilities() throws {
         let model: any AIRealtimeModelV4 = try liveProvider().liveModel(liveID)
         #expect(model.specificationVersion == "v4")
@@ -228,7 +247,7 @@ import Testing
         #expect(model.parseServerEvent(raw) == [.error(message: "Invalid AI Gateway Live server event.", code: "invalid_server_event", raw: raw)])
     }
 
-    @Test(arguments: ["openai/gpt-live-1", "openai/gpt-live-1.1"])
+    @Test(arguments: ["openai/gpt-live-1", "openai/gpt-live-1.1", "openai/gpt-live-1.2"])
     func routesKnownLiveModels(modelID: String) throws {
         let model = try liveProvider().experimentalRealtime(modelID)
         #expect(model is GatewayRealtimeModelLive)

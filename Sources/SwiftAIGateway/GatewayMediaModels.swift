@@ -98,7 +98,7 @@ public final class GatewayImageModel: ImageModel, AITelemetryRedactingModel, @un
         ]), abortSignal: request.abortSignal)
         let raw = response.json
         let images = raw["images"]?.arrayValue ?? raw["data"]?.arrayValue ?? []
-        return ImageGenerationResult(
+        var result = ImageGenerationResult(
             urls: images.compactMap { $0["url"]?.stringValue },
             base64Images: images.compactMap { $0["data"]?.stringValue ?? $0.stringValue ?? $0["b64_json"]?.stringValue },
             rawValue: raw,
@@ -109,6 +109,13 @@ public final class GatewayImageModel: ImageModel, AITelemetryRedactingModel, @un
             responseMetadata: aiResponseMetadata(from: raw, response: response.response, modelID: modelID),
             isRetryable: raw["isRetryable"]?.boolValue
         )
+        if let mediaTypes = raw["mediaTypes"]?.arrayValue {
+            guard mediaTypes.allSatisfy({ $0 == .null || $0.stringValue != nil }) else {
+                throw AIError.invalidResponse(provider: providerID, message: "Invalid Gateway image media types.")
+            }
+            result.mediaTypes = mediaTypes.map(\.stringValue)
+        }
+        return result
     }
 }
 

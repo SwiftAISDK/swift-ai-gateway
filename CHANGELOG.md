@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.7.1
+## 1.8.0
 
-- Refresh the Gateway request identifier and verify Live input and context validation with the 4.0.167 scenarios.
-  Compatibility: Swift already validates single-part messages and omits unset properties. Existing open model strings accept the additional upstream IDs.
+- Expose the published Gateway model catalog, verify signed webhooks, route GPT Live 1.2 and forward realtime video frames. Preserve image media types and redact Anthropic MCP credentials in telemetry.
+  Compatibility: Requires SwiftAI core 2.0.0. Verify the original bytes with the signing secret supplied by the job.

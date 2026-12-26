@@ -318,11 +318,21 @@ public final class GatewayProvider: AIProvider, AIEvaluationProvider, AIDecision
         if normalizedHeaders["ai-gateway-auth-method"] == nil {
             settings.headers["ai-gateway-auth-method"] = auth.method
         }
-        let headers = withUserAgentSuffix(settings.headers, "ai-sdk-gateway/4.0.167")
+        var headers = withUserAgentSuffix(settings.headers, "ai-sdk-gateway/4.0.180")
         let baseURL = withoutTrailingSlash(settings.baseURL ?? "https://ai-gateway.vercel.sh/v4/ai")
+        let attachOIDC = gatewayUsesDefaultOrigin(baseURL) && normalizedHeaders["x-vercel-oidc-token"] == nil
+        let runtimeOIDC = attachOIDC && auth.method == "api-key"
+        if attachOIDC && auth.method == "oidc" {
+            headers["x-vercel-oidc-token"] = auth.token
+        }
         let queryParams = settings.queryParams
         config = GatewayModelConfiguration(http: .init(providerID: providerID, headers: headers, transport: settings.transport, credentialResolver: credentialResolver,
-            dynamicHeaders: { gatewayO11yHeaders() },
+            dynamicHeaders: {
+                let environment = ProcessInfo.processInfo.environment
+                var result = gatewayO11yHeaders(environment: environment)
+                if runtimeOIDC { result["x-vercel-oidc-token"] = gatewayRuntimeOIDCToken(environment: environment) }
+                return result
+            },
             url: { _, path in try providerURL("\(baseURL)\(path)", queryParams: queryParams) }), baseURL: baseURL,
             batchResultMaxLineBytes: try aiBatchResultLineLimit(settings.batchResultDownloads?.maxLineBytes))
         self.webSocketTransport = webSocketTransport
@@ -541,6 +551,10 @@ public final class GatewayProvider: AIProvider, AIEvaluationProvider, AIDecision
 /// `asGatewayError`.
 private func gatewayMetadataSend(_ config: GatewayModelConfiguration, _ request: AIHTTPRequest) async throws -> AIHTTPResponse {
     do {
+        var request = request
+        if let token = config.http.dynamicHeaders?()["x-vercel-oidc-token"] {
+            request.headers["x-vercel-oidc-token"] = token
+        }
         return try await config.transport.send(request)
     } catch {
         throw gatewayTransportError(error)

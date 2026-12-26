@@ -6,6 +6,27 @@ import SwiftAIProviderUtilities
 import SwiftAITransport
 
 @Suite struct Weekly20261108GatewayTests {
+    @Test func gatewayRuntimeOIDCRequiresVercelAndDefaultOrigin() {
+        #expect(gatewayRuntimeOIDCToken(environment: ["VERCEL": "1", "VERCEL_OIDC_TOKEN": " env-oidc-token "]) == "env-oidc-token")
+        #expect(gatewayRuntimeOIDCToken(environment: ["VERCEL_OIDC_TOKEN": "local-oidc-token"]) == nil)
+        #expect(gatewayRuntimeOIDCToken(environment: ["VERCEL": "1"]) == nil)
+        #expect(gatewayRuntimeOIDCToken(environment: ["VERCEL": "1", "VERCEL_OIDC_TOKEN": " "]) == nil)
+        #expect(gatewayUsesDefaultOrigin("https://ai-gateway.vercel.sh/v4/ai"))
+        #expect(gatewayUsesDefaultOrigin("https://ai-gateway.vercel.sh:443/custom"))
+        for url in ["https://api.example.com/v4/ai", "http://ai-gateway.vercel.sh/v4/ai",
+                    "https://ai-gateway.vercel.sh.example.com/v4/ai", "https://ai-gateway.vercel.sh:8443/v4/ai"] {
+            #expect(!gatewayUsesDefaultOrigin(url))
+        }
+    }
+
+    @Test func gatewayImagePreservesNullableMediaTypes() async throws {
+        let transport = RecordingTransport(response: jsonResponse(#"{"images":["base64-1","base64-2"],"mediaTypes":["image/svg+xml",null]}"#))
+        let model = try GatewayProvider(configuration: .init(apiKey: "key", transport: transport)).imageModel("test/image")
+        let result = try await model.generateImage(.init(prompt: "A vector logo", count: 2))
+        #expect(result.base64Images == ["base64-1", "base64-2"])
+        #expect(result.mediaTypes == ["image/svg+xml", nil])
+    }
+
     @Test func generationCostFieldsPreserveZeroAndOmitNull() async throws {
         let transport = RecordingTransport(responses: [jsonResponse(#"{"data":{"id":"gen","market_cost":0,"surcharge_cost":0.02,"gateway_cost":0.03}}"#), jsonResponse(#"{"data":{"market_cost":null,"surcharge_cost":null}}"#)])
         let provider = try GatewayProvider(configuration: .init(apiKey: "key", transport: transport))
@@ -24,9 +45,22 @@ import SwiftAITransport
         setenv("VERCEL_OIDC_TOKEN", "oidc-second", 1)
         _ = try await provider.getGenerationInfo(id: "gen")
         #expect(await transport.requests().first?.headers["authorization"] == "Bearer oidc-second")
+        #expect(await transport.requests().first?.headers["x-vercel-oidc-token"] == "oidc-second")
+        let previousVercel = ProcessInfo.processInfo.environment["VERCEL"]
+        defer { if let previousVercel { setenv("VERCEL", previousVercel, 1) } else { unsetenv("VERCEL") } }
+        setenv("VERCEL", "1", 1)
         let explicit = try GatewayProvider(configuration: .init(apiKey: "invalid-key", transport: transport))
         _ = try await explicit.getGenerationInfo(id: "gen")
         #expect(await transport.requests().last?.headers["authorization"] == "Bearer invalid-key")
+        #expect(await transport.requests().last?.headers["x-vercel-oidc-token"] == "oidc-second")
+        for apiKey in ["", "test-api-key"] {
+            let other = try GatewayProvider(configuration: .init(apiKey: apiKey, baseURL: "https://api.example.com/v4/ai", transport: transport))
+            _ = try await other.getGenerationInfo(id: "gen")
+            #expect(await transport.requests().last?.headers["x-vercel-oidc-token"] == nil)
+        }
+        let override = try GatewayProvider(configuration: .init(apiKey: "", headers: ["X-Vercel-Oidc-Token": "custom-oidc-token"], transport: transport))
+        _ = try await override.getGenerationInfo(id: "gen")
+        #expect(await transport.requests().last?.headers["x-vercel-oidc-token"] == "custom-oidc-token")
     }
 
     @Test func imageClientOnlyOptionsAreRemovedAndZeroSeedRemains() async throws {

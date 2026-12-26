@@ -124,6 +124,8 @@ public struct GatewayRealtimeModelLive: AIRealtimeModelV4, AIRealtimeModelV4Vali
             eventID = id
         case .sessionUpdate, .sessionUpdateWithEventID:
             throw unsupportedLiveEvent("session-update")
+        case .inputVideoAppend:
+            throw unsupportedLiveEvent("input-video-append")
         case .inputAudioCommit:
             throw unsupportedLiveEvent("input-audio-commit")
         case .inputAudioClear:
@@ -213,6 +215,11 @@ private func validateGatewayOpenAILiveOptions(_ options: [String: JSONValue]) th
                     argument: "providerOptions.openai.input",
                     message: "input must be at most 128 messages, each { type: \"message\", role, content: [{ type, text }] }."
                 )
+            }
+        case "speechEagerness":
+            guard let eagerness = value.stringValue, ["low", "medium", "high"].contains(eagerness) else {
+                throw AIError.invalidArgument(argument: "providerOptions.openai.speechEagerness",
+                    message: "speechEagerness must be \"low\", \"medium\", or \"high\".")
             }
         case "store":
             guard value.boolValue != nil else {

@@ -77,3 +77,16 @@ func gatewayO11yHeaders(
     }
     return headers
 }
+
+func gatewayUsesDefaultOrigin(_ baseURL: String) -> Bool {
+    guard let url = URLComponents(string: baseURL) else { return false }
+    return url.scheme?.lowercased() == "https" && url.host?.lowercased() == "ai-gateway.vercel.sh"
+        && (url.port == nil || url.port == 443)
+}
+
+func gatewayRuntimeOIDCToken(environment: [String: String]) -> String? {
+    guard let vercel = environment["VERCEL"], !vercel.isEmpty,
+          let token = environment["VERCEL_OIDC_TOKEN"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+          !token.isEmpty else { return nil }
+    return token
+}

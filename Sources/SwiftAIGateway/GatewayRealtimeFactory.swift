@@ -39,7 +39,7 @@ public struct GatewayRealtimeFactory: Sendable {
 
     private static func defaultAPI(for modelID: String) -> GatewayRealtimeAPI {
         switch modelID {
-        case "openai/gpt-live-1", "openai/gpt-live-1.1": .live
+        case "openai/gpt-live-1", "openai/gpt-live-1.1", "openai/gpt-live-1.2": .live
         default: .realtime
         }
     }

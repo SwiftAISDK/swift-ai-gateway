@@ -25,6 +25,8 @@
         "packages/gateway/src/gateway-generation-info.test.ts",
         "packages/gateway/src/gateway-image-model.test.ts",
         "packages/gateway/src/gateway-language-model.test.ts",
+        "packages/gateway/src/gateway-model-catalog.test.ts",
+        "packages/gateway/src/gateway-model-options.test.ts",
         "packages/gateway/src/gateway-provider-options.test-d.ts",
         "packages/gateway/src/gateway-provider-options.test.ts",
         "packages/gateway/src/gateway-provider.test-d.ts",
@@ -38,6 +40,8 @@
         "packages/gateway/src/gateway-spend-report.test.ts",
         "packages/gateway/src/gateway-transcription-model.test.ts",
         "packages/gateway/src/gateway-video-model.test.ts",
+        "packages/gateway/src/gateway-webhook.test-d.ts",
+        "packages/gateway/src/gateway-webhook.test.ts",
         "packages/gateway/src/lazy-schemas.test.ts",
         "packages/gateway/src/redact-gateway-request-credentials.test.ts",
         "packages/gateway/src/tool/browserbase-fetch.test.ts",
@@ -76,7 +80,9 @@
       "Sources/SwiftAIGateway/GatewayRequestTelemetry.swift",
       "Sources/SwiftAIGateway/GatewayStreamingSpeechModel.swift",
       "Sources/SwiftAIGateway/GatewayStreamingTranscriptionModel.swift",
-      "Sources/SwiftAIGateway/GatewayTakoContentsSchemas.swift"
+      "Sources/SwiftAIGateway/GatewayTakoContentsSchemas.swift",
+      "Sources/SwiftAIGateway/GatewayWebhook.swift",
+      "Sources/SwiftAIGateway/PublishedModelCapabilities.swift"
     ],
     "tests": [
       "Tests/SwiftAIGatewayTests/FixtureDownloadTransport.swift",
@@ -85,12 +91,14 @@
       "Tests/SwiftAIGatewayTests/GatewayByokTelemetryUpstreamTests.swift",
       "Tests/SwiftAIGatewayTests/GatewayExtractionUpstreamTests.swift",
       "Tests/SwiftAIGatewayTests/GatewayLargeVideoUpstreamTests.swift",
+      "Tests/SwiftAIGatewayTests/GatewayModelCatalogTests.swift",
       "Tests/SwiftAIGatewayTests/GatewayLiveUpstreamTests.swift",
       "Tests/SwiftAIGatewayTests/GatewaySpeechSocketTestSupport.swift",
       "Tests/SwiftAIGatewayTests/GatewayStreamingTranscriptionUpstreamParityTests.swift",
       "Tests/SwiftAIGatewayTests/GatewayTakoContentsUpstreamTests.swift",
       "Tests/SwiftAIGatewayTests/GatewayTests.swift",
       "Tests/SwiftAIGatewayTests/GatewayUpstreamParityAugust2026Tests.swift",
+      "Tests/SwiftAIGatewayTests/GatewayWebhookTests.swift",
       "Tests/SwiftAIGatewayTests/ParityAuditCoreTests.swift",
       "Tests/SwiftAIGatewayTests/ParityAuditMediaTests.swift",
       "Tests/SwiftAIGatewayTests/TestSupport.swift",
@@ -101,6 +109,7 @@
       "Tests/SwiftAIGatewayTests/WeeklyGatewaySpeech20261025Tests.swift"
     ],
     "resources": [
+      "Tests/SwiftAIGatewayTests/Fixtures/gateway-model-catalog.json",
       "Tests/SwiftAIGatewayTests/Fixtures/tako-contents.upstream-cases.json"
     ]
   },

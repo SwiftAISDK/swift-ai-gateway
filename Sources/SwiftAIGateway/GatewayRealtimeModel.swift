@@ -50,6 +50,9 @@ public struct GatewayRealtimeModel: AIRealtimeModelV4, Sendable {
             value = ["type": "context-append", "content": .string(content), "delegationId": delegation.map(JSONValue.string) ?? .null]; value["providerOptions"] = options.map(JSONValue.object); eventID(id)
         case let .inputAudioAppend(audio): value = ["type": "input-audio-append", "audio": .string(audio)]
         case let .inputAudioAppendWithEventID(audio, id): value = ["type": "input-audio-append", "audio": .string(audio)]; eventID(id)
+        case let .inputVideoAppend(frame, mediaType, id):
+            value = ["type": "input-video-append", "frame": .string(frame), "mediaType": .string(mediaType)]
+            eventID(id)
         case .inputAudioCommit: value["type"] = "input-audio-commit"
         case .inputAudioClear: value["type"] = "input-audio-clear"
         case let .conversationItemCreate(item):

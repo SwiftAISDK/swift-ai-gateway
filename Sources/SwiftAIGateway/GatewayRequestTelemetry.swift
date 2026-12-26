@@ -19,11 +19,19 @@ func gatewayRedactRequestTelemetry(_ value: JSONValue) -> JSONValue {
 }
 
 private func redactGatewayProviderOptions(in body: inout [String: JSONValue]) {
-    guard var providerOptions = body["providerOptions"]?.objectValue,
-          var gateway = providerOptions["gateway"]?.objectValue,
-          let byok = gateway["byok"] else { return }
-    gateway["byok"] = redactGatewayCredentialValues(byok)
-    providerOptions["gateway"] = .object(gateway)
+    guard var providerOptions = body["providerOptions"]?.objectValue else { return }
+    if var gateway = providerOptions["gateway"]?.objectValue, let byok = gateway["byok"] {
+        gateway["byok"] = redactGatewayCredentialValues(byok)
+        providerOptions["gateway"] = .object(gateway)
+    }
+    if var anthropic = providerOptions["anthropic"]?.objectValue, let servers = anthropic["mcpServers"]?.arrayValue {
+        anthropic["mcpServers"] = .array(servers.map { value in
+            guard var server = value.objectValue, let token = server["authorizationToken"], token != .null else { return value }
+            server["authorizationToken"] = "[redacted]"
+            return .object(server)
+        })
+        providerOptions["anthropic"] = .object(anthropic)
+    }
     body["providerOptions"] = .object(providerOptions)
 }
 

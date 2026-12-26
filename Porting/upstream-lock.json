@@ -3,13 +3,13 @@
   "packages": [
     {
       "name": "@ai-sdk/gateway",
-      "reviewedVersion": "4.0.167",
+      "reviewedVersion": "4.0.180",
       "ledgerKind": "provider",
-      "evidence": "Packages/swift-ai-gateway/Porting/upstream-tests.json and Docs/Archive/WeeklyUpstreamAudit20261213.json",
+      "evidence": "Packages/swift-ai-gateway/Porting/map.json and the package test suite. Matching-release comparison for 4.0.167 to 4.0.180.",
       "reviewStatus": "imported-reviewed-with-gaps",
-      "archiveIntegrity": "sha512-VonYPckLc/AtydRUcgEj0NbazkY65uHBcpp/V1KyIPpofIqL+HaP2hjf86qRq7GLPuhDQtoxQi0JUW3rtqipSg==",
-      "sourceRef": "npm:@ai-sdk/gateway@4.0.167",
-      "testRef": "2c6308e770ace7cbce9d83e953e123571b5119ba",
+      "archiveIntegrity": "sha512-JPgnzUlyiu9Olu2Fie4eHbJ+8V2azMpWZ++jA5HQzRelQVno3qBfkymlj59DkpF20ObgX3uZ/bW5l7cNOTAsCg==",
+      "sourceRef": "npm:@ai-sdk/gateway@4.0.180",
+      "testRef": "a57710c493348f2f5f67140938910ea2d23fbfee",
       "testRefRelationship": "matching-release",
       "contractFamilies": [
         "DecisionModelV4",
@@ -25,7 +25,7 @@
         "TranscriptionModelV4",
         "VideoModelV4"
       ],
-      "contractReview": "Refresh the Gateway request identifier and verify Live input and context validation with the 4.0.167 scenarios. Swift already validates single-part messages and omits unset properties. Existing open model strings accept the additional upstream IDs."
+      "contractReview": "Expose the 544-model static catalog and namespace support, verify signed webhooks, add GPT Live 1.2 and speech eagerness, forward video input and image media types and preserve credentials in application data while redacting telemetry. Limit automatic Vercel OIDC headers to the default origin. Node request context, TypeScript generation and Fetch body cloning are platform-specific."
     }
   ]
 }

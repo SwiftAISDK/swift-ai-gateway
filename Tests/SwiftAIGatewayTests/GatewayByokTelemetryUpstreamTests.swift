@@ -8,6 +8,38 @@ import Testing
 // Translates gateway-byok-telemetry.test.ts and redact-gateway-request-credentials.test.ts
 // from @ai-sdk/gateway 4.0.157.
 @Suite struct GatewayByokTelemetryUpstreamTests {
+    @Test func anthropicMCPCredentialsAreRedactedInLanguageAndBatchErrors() async throws {
+        let token = "mcp-gateway-telemetry-secret"
+        let options: [String: JSONValue] = ["anthropic": ["mcpServers": [[
+            "type": "url", "name": "my-mcp", "url": "https://mcp.example.com/sse", "authorizationToken": .string(token)
+        ]]]]
+        let request = LanguageModelRequest(messages: [.user("Hello")], providerOptions: options)
+        let transport = byokErrorTransport()
+        let provider = try byokGateway(transport)
+        let model = try provider.languageModel("anthropic/claude-sonnet-4-6")
+        let failure = try await captureGatewayCause { _ = try await model.generate(request) }
+        let body = try #require(failure.requestBody)
+        #expect(body == (try await byokWireBody(transport, path: "/language-model")))
+        #expect(body["providerOptions"] == .object(options))
+        let redact = try #require(model.telemetryRedactor)
+        let view = try redact(body)
+        #expect(view["providerOptions"]?["anthropic"]?["mcpServers"]?[0]?["authorizationToken"] == "[redacted]")
+        #expect(!String(decoding: try encodeJSONBody(view), as: UTF8.self).contains(token))
+
+        let batch = try #require(try byokGateway(byokErrorTransport()).experimentalBatch() as? GatewayBatchProvider)
+        let error = try await captureGatewayCause {
+            _ = try await batch.startBatch(.init(requests: [.text(.init(
+                id: "req-1", modelID: "anthropic/claude-sonnet-4-6", request: request
+            ))]))
+        }
+        let batchBody = try #require(error.requestBody)
+        #expect(batchBody["requests"]?[0]?["options"]?["providerOptions"] == .object(options))
+        let redactBatch = try #require(batch.telemetryRedactor)
+        let batchView = try redactBatch(batchBody)
+        #expect(batchView["requests"]?[0]?["options"]?["providerOptions"]?["anthropic"]?["mcpServers"]?[0]?["authorizationToken"] == "[redacted]")
+        #expect(!String(decoding: try encodeJSONBody(batchView), as: UTF8.self).contains(token))
+    }
+
     @Test func generateFailureKeepsTheWireBodyAndRedactsTheTelemetryView() async throws {
         let transport = byokErrorTransport()
         let model = try byokGateway(transport).languageModel("openai/gpt-5")
